@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import './App.css';
+import config from './config/config';
+import logger from './utils/logger';
 
 function App() {
   const [jobDescription, setJobDescription] = useState('');
@@ -24,10 +26,19 @@ function App() {
       setDarkMode(true);
       document.documentElement.classList.add('dark-theme');
     }
+    
+    // Log app initialization
+    logger.info('Application initialized', {
+      version: config.version,
+      env: config.env,
+      theme: savedTheme || 'light',
+    });
   }, []);
 
-  // Initialize particles
+  // Initialize particles (only if enabled)
   useEffect(() => {
+    if (!config.features.enableParticles) return;
+
     const generateParticles = () => {
       const newParticles = [];
       for (let i = 0; i < 50; i++) {
@@ -70,6 +81,8 @@ function App() {
       document.documentElement.classList.remove('dark-theme');
       localStorage.setItem('resume-maker-theme', 'light');
     }
+    
+    logger.logUserAction('theme_toggle', { theme: newDarkMode ? 'dark' : 'light' });
   };
 
   const validateForm = () => {
@@ -108,9 +121,19 @@ function App() {
   };
 
   const isValidFileType = (file) => {
-    const validTypes = ['.pdf', '.doc', '.docx', '.txt'];
     const fileName = file.name.toLowerCase();
-    return validTypes.some(type => fileName.endsWith(type));
+    const isValid = config.upload.allowedFileTypes.some(type => fileName.endsWith(type));
+    const isValidSize = file.size <= config.upload.maxFileSize;
+    
+    if (!isValid) {
+      logger.warn('Invalid file type', { fileName, fileType: file.type, allowedTypes: config.upload.allowedFileTypes });
+    }
+    
+    if (!isValidSize) {
+      logger.warn('File too large', { fileName, fileSize: file.size, maxSize: config.upload.maxFileSize });
+    }
+    
+    return isValid && isValidSize;
   };
 
   const removeFile = () => {
@@ -309,21 +332,29 @@ function App() {
           timestamp: new Date().toISOString()
         };
 
-        const webhookUrl = process.env.REACT_APP_N8N_WEBHOOK_URL || 'http://localhost:5678/webhook-test/9c053c9f-31e1-486f-ac98-64b1da8e2b2a';
+        const webhookUrl = config.api.webhookUrl;
+        const startTime = Date.now();
         
-        console.log('Sending request to:', webhookUrl);
+        logger.logApiRequest('POST', webhookUrl, payload);
         
-        const response = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify(payload)
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), config.api.timeout);
+        
+        try {
+          const response = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
 
-        console.log('Response status:', response.status);
-        console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+          clearTimeout(timeoutId);
+          const responseTime = Date.now() - startTime;
+          
+          logger.logApiResponse('POST', webhookUrl, response.status, responseTime);
 
         if (response.ok) {
           const contentType = response.headers.get('content-type');
@@ -370,24 +401,52 @@ function App() {
         } else {
           // Handle error responses
           const errorText = await response.text();
-          console.error('Request failed:', {
+          const responseTime = Date.now() - startTime;
+          
+          logger.error('API request failed', {
             status: response.status,
             statusText: response.statusText,
-            body: errorText
+            body: errorText.substring(0, 500), // Limit error body size
+            responseTime,
+            url: webhookUrl,
           });
+          
           throw new Error(`Request failed: ${response.status} ${response.statusText}`);
+        }
+        
+        } catch (fetchError) {
+          clearTimeout(timeoutId);
+          
+          if (fetchError.name === 'AbortError') {
+            const error = new Error('Request timeout');
+            logger.error('API request timeout', { 
+              timeout: config.api.timeout,
+              url: webhookUrl,
+            });
+            throw error;
+          }
+          
+          throw fetchError;
         }
       };
       
       fileReader.readAsDataURL(resumeFile);
     } catch (error) {
-      console.error('Error submitting form:', error);
+      logger.error('Form submission failed', {
+        error: error.message,
+        stack: error.stack,
+        fileSize: resumeFile?.size,
+        fileName: resumeFile?.name,
+        jobDescriptionLength: jobDescription.length,
+      });
       
       // Provide more specific error messages
       let errorMessage = 'There was an error submitting your request. Please try again.';
       
       if (error.message.includes('Failed to fetch')) {
         errorMessage = 'Unable to connect to the server. Please check your internet connection and try again.';
+      } else if (error.message.includes('Request timeout')) {
+        errorMessage = 'Request timed out. Please try again with a smaller file or check your connection.';
       } else if (error.message.includes('Request failed: 500')) {
         errorMessage = 'Server error occurred. Please try again in a few moments.';
       } else if (error.message.includes('Request failed: 400')) {
@@ -407,22 +466,24 @@ function App() {
     return (
       <div className="app">
         {/* Animated Particles Background */}
-        <div className="particles-container">
-          {particles.map((particle) => (
-            <div
-              key={particle.id}
-              className="particle"
-              style={{
-                left: `${particle.x}%`,
-                top: `${particle.y}%`,
-                width: `${particle.size}px`,
-                height: `${particle.size}px`,
-                background: particle.color,
-                opacity: particle.opacity,
-              }}
-            />
-          ))}
-        </div>
+        {config.features.enableParticles && (
+          <div className="particles-container">
+            {particles.map((particle) => (
+              <div
+                key={particle.id}
+                className="particle"
+                style={{
+                  left: `${particle.x}%`,
+                  top: `${particle.y}%`,
+                  width: `${particle.size}px`,
+                  height: `${particle.size}px`,
+                  background: particle.color,
+                  opacity: particle.opacity,
+                }}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Theme Toggle Button */}
         <button 
@@ -557,22 +618,24 @@ function App() {
   return (
     <div className="app">
       {/* Animated Particles Background */}
-      <div className="particles-container">
-        {particles.map((particle) => (
-          <div
-            key={particle.id}
-            className="particle"
-            style={{
-              left: `${particle.x}%`,
-              top: `${particle.y}%`,
-              width: `${particle.size}px`,
-              height: `${particle.size}px`,
-              background: particle.color,
-              opacity: particle.opacity,
-            }}
-          />
-        ))}
-      </div>
+      {config.features.enableParticles && (
+        <div className="particles-container">
+          {particles.map((particle) => (
+            <div
+              key={particle.id}
+              className="particle"
+              style={{
+                left: `${particle.x}%`,
+                top: `${particle.y}%`,
+                width: `${particle.size}px`,
+                height: `${particle.size}px`,
+                background: particle.color,
+                opacity: particle.opacity,
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Theme Toggle Button */}
       <button 

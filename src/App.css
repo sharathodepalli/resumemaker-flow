@@ -1483,4 +1483,185 @@ html {
 .download-button:active:before {
   width: 300px;
   height: 300px;
+}
+
+/* Error Boundary Styles */
+.error-boundary {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  padding: 20px;
+}
+
+.dark-theme .error-boundary {
+  background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);
+}
+
+.error-boundary-container {
+  max-width: 600px;
+  width: 100%;
+  text-align: center;
+}
+
+.error-boundary-content {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--border-radius-2xl);
+  padding: 48px;
+  box-shadow: var(--shadow-xl);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark-theme .error-boundary-content {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.error-icon {
+  margin-bottom: 24px;
+  animation: errorPulse 2s ease-in-out infinite;
+}
+
+@keyframes errorPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.05); }
+}
+
+.error-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #dc2626;
+  margin-bottom: 16px;
+  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.dark-theme .error-title {
+  color: #f87171;
+}
+
+.error-description {
+  font-size: 18px;
+  color: #64748b;
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+
+.dark-theme .error-description {
+  color: #cbd5e1;
+}
+
+.error-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.error-button {
+  padding: 14px 28px;
+  border: none;
+  border-radius: var(--border-radius-lg);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.error-button.primary {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: white;
+  box-shadow: var(--shadow-medium);
+}
+
+.error-button.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-large);
+}
+
+.error-button.secondary {
+  background: transparent;
+  color: #64748b;
+  border: 2px solid #64748b;
+}
+
+.error-button.secondary:hover {
+  background: #64748b;
+  color: white;
+  transform: translateY(-2px);
+}
+
+.dark-theme .error-button.secondary {
+  color: #cbd5e1;
+  border-color: #cbd5e1;
+}
+
+.dark-theme .error-button.secondary:hover {
+  background: #cbd5e1;
+  color: #1e293b;
+}
+
+.error-details {
+  margin-top: 24px;
+  text-align: left;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: var(--border-radius-md);
+  padding: 16px;
+}
+
+.dark-theme .error-details {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.error-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 12px;
+}
+
+.dark-theme .error-details summary {
+  color: #cbd5e1;
+}
+
+.error-stack {
+  font-size: 12px;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  padding: 12px;
+  border-radius: var(--border-radius-sm);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dark-theme .error-stack {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+@media (max-width: 480px) {
+  .error-boundary-content {
+    padding: 32px 24px;
+  }
+  
+  .error-title {
+    font-size: 24px;
+  }
+  
+  .error-description {
+    font-size: 16px;
+  }
+  
+  .error-actions {
+    flex-direction: column;
+  }
+  
+  .error-button {
+    width: 100%;
+  }
 } 
