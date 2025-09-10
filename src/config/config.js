@@ -31,7 +31,7 @@ const config = {
     baseUrl: getRequiredEnvVar('REACT_APP_API_BASE_URL', 'http://localhost:5678'),
     webhookUrl: getRequiredEnvVar(
       'REACT_APP_N8N_WEBHOOK_URL',
-      'http://localhost:5678/webhook-test/9c053c9f-31e1-486f-ac98-64b1da8e2b2a'
+      'https://your-n8n-domain.com/webhook-test/9c053c9f-31e1-486f-ac98-64b1da8e2b2a'
     ),
     timeout: parseInt(getRequiredEnvVar('REACT_APP_API_TIMEOUT', '30000'), 10),
   },
